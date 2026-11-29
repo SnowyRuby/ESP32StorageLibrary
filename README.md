@@ -87,3 +87,8 @@ Open Serial Monitor at 115200 baud to see the test results. Change the CS, SCK, 
 ## Compatibility
 
 Target: ESP32 Arduino core 3.x. Uses Arduino `FS`, `SD`, and `SPI` APIs.
+
+
+## Licence and commercial use
+
+This library is available under the [MIT License](LICENSE). You may use it in products you build and sell, modify it, and distribute it, provided you include the copyright and licence notice with copies or substantial portions of the library. Your own product code does not have to be open source under the MIT licence. Third-party dependencies keep their own licences and notices. The bundled miniz licence is preserved in [`src/miniz/LICENSE`](src/miniz/LICENSE).
