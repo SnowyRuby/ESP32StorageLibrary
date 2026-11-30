@@ -4,10 +4,23 @@
 #include <SD.h>
 #include <SPI.h>
 #include <esp_system.h>
-#define ESP32_STORAGE_LIBRARY_VERSION "1.0.0"
+#define ESP32_STORAGE_LIBRARY_VERSION "1.1.0"
 #define ESP32_STORAGE_LIBRARY_VERSION_MAJOR 1
-#define ESP32_STORAGE_LIBRARY_VERSION_MINOR 0
+#define ESP32_STORAGE_LIBRARY_VERSION_MINOR 1
 #define ESP32_STORAGE_LIBRARY_VERSION_PATCH 0
+
+// One selected filesystem path and the relative name it should have in a ZIP.
+// For a directory, entryName is the directory prefix for all its descendants.
+struct ESP32StorageZipSource {
+  const char *sourcePath;
+  const char *entryName;
+};
+
+// Called synchronously by createZip(). Return true to continue or false to cancel.
+// byte counts cover source reads plus the uncompressed CRC-validation pass.
+using ESP32StorageZipProgressCallback = bool (*)(
+    void *context, uint64_t bytesDone, uint64_t totalBytes,
+    uint32_t entriesDone, uint32_t totalEntries);
 
 class ESP32StorageLibrary {
 public:
@@ -49,6 +62,19 @@ public:
   // Creates a ZIP archive using standard DEFLATE compression.
   bool archiveFolderCompressed(const String &sourceFolder, const String &destinationZip,
                                int compressionLevel = 6);
+  // Creates a source-preserving ZIP from selected files/folders on this
+  // filesystem. Existing destinations are never replaced. The callback runs
+  // during scanning, writing, CRC validation and before commit; returning
+  // false cancels and removes only this operation's temporary files. Run this
+  // synchronously from a worker task; DEFLATE requires a 24 KiB task stack.
+  // The caller must serialize filesystem mutations for the operation's full
+  // lifetime (including destination commit). Cancellation is cooperative at
+  // filesystem/512-byte processing boundaries.
+  bool createZip(const ESP32StorageZipSource *sources, size_t sourceCount,
+                 const String &destinationZip, bool compress = false,
+                 int compressionLevel = 6,
+                 ESP32StorageZipProgressCallback progress = nullptr,
+                 void *context = nullptr);
   // Extracts ZIP Store and DEFLATE entries.
   bool unarchiveFolder(const String &sourceZip, const String &destinationFolder);
 

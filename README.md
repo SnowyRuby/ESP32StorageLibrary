@@ -6,6 +6,16 @@ An Arduino library for ESP32 projects using the built-in SD card over SPI.
 
 The current library version is **1.0.0**. The compiled library version is available as `ESP32_STORAGE_LIBRARY_VERSION` or through `StorageLibrary.version()`. These values come from the library header and are suitable for reporting in firmware handshakes. Keep the version macros and `library.properties` version in sync when preparing a release.
 
+## Version 1.1.0: source-preserving ZIP creation
+
+`createZip(sources, sourceCount, destinationZip, compress, compressionLevel, progress, context)` creates a ZIP without deleting its source files or folders. Each `ESP32StorageZipSource` supplies an absolute `sourcePath` and a relative `entryName` (without a trailing slash). Store and DEFLATE stream data in 512-byte chunks. The callback receives bytes and entry progress; return `true` to continue or `false` to cancel. The synchronous call verifies CRCs and sizes before committing the destination. Existing destinations are refused and only operation-owned staging is removed on failure or cancellation.
+
+Run it with exclusive filesystem mutation access. A background worker needs at least a 24 KiB stack for DEFLATE. Cancellation is cooperative between filesystem/compression calls. Limits are 16 selected roots, 128 total entries, 32 immediate children per directory, depth 16, 240-byte filesystem paths, 255-byte ZIP entry names, and ZIP32 sizes. Empty directories are retained. Reserved system descendants are skipped, and unsafe or overlapping selections and colliding archive names are rejected.
+
+**The existing `archiveFolder()` and `archiveFolderCompressed()` still remove their source folder after success. Use `createZip()` when sources must be kept.**
+
+See [CHANGELOG.md](CHANGELOG.md) for release notes. Older releases remain available from [GitHub Releases](https://github.com/SnowyRuby/ESP32StorageLibrary/releases) and the Arduino Library Manager version selector after indexing.
+
 ## Quick start
 
 ```cpp
